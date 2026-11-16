@@ -22,9 +22,14 @@ class BahanController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'nama' => trim((string) $request->input('nama')),
+            'satuan_dasar' => strtolower(trim((string) $request->input('satuan_dasar'))),
+        ]);
+
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:255', 'unique:bahan,nama'],
-            'satuan_dasar' => ['required', 'string', 'max:3'],
+            'satuan_dasar' => ['required', Rule::in(['g', 'ml', 'pcs'])],
             'stok' => ['required', 'numeric', 'min:0'],
             'batas_minimum' => ['required', 'numeric', 'min:0'],
             'harga_per_satuan_dasar' => ['nullable', 'numeric', 'min:0'],
@@ -42,6 +47,11 @@ class BahanController extends Controller
 
     public function update(Request $request, Bahan $bahan)
     {
+        $request->merge([
+            'nama' => trim((string) $request->input('nama')),
+            'satuan_dasar' => strtolower(trim((string) $request->input('satuan_dasar'))),
+        ]);
+
         $data = $request->validate([
             'nama' => [
                 'required',
@@ -49,7 +59,7 @@ class BahanController extends Controller
                 'max:255',
                 Rule::unique('bahan', 'nama')->ignore($bahan->id),
             ],
-            'satuan_dasar' => ['required', 'string', 'max:3'],
+            'satuan_dasar' => ['required', Rule::in(['g', 'ml', 'pcs'])],
             'stok' => ['required', 'numeric', 'min:0'],
             'batas_minimum' => ['required', 'numeric', 'min:0'],
             'harga_per_satuan_dasar' => ['nullable', 'numeric', 'min:0'],
