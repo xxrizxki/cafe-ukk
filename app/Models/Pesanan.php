@@ -21,16 +21,13 @@ class Pesanan extends Model
         'total',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'nomor_meja' => 'integer',
-            'subtotal' => 'decimal:2',
-            'biaya_service' => 'decimal:2',
-            'pajak' => 'decimal:2',
-            'total' => 'decimal:2',
-        ];
-    }
+    protected $casts = [
+        'nomor_meja' => 'integer',
+        'subtotal' => 'decimal:2',
+        'biaya_service' => 'decimal:2',
+        'pajak' => 'decimal:2',
+        'total' => 'decimal:2',
+    ];
 
     public function user(): BelongsTo
     {

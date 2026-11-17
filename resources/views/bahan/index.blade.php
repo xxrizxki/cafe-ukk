@@ -10,6 +10,27 @@
 
     <a href="{{ route('bahan.create') }}">Tambah Bahan</a>
 
+    <form action="{{ route('supplier.sinkronkan-harga') }}"
+          method="POST"
+          style="display: inline;">
+        @csrf
+        <button type="submit">
+            Sinkronkan Harga Supplier
+        </button>
+    </form>
+
+    @if (session('success'))
+        <p style="color: green;">
+            {{ session('success') }}
+        </p>
+    @endif
+
+    @if (session('error'))
+        <p style="color: red;">
+            {{ session('error') }}
+        </p>
+    @endif
+
     <table border="1" cellpadding="10" cellspacing="0">
         <thead>
             <tr>
@@ -18,6 +39,7 @@
                 <th>Stok</th>
                 <th>Batas Minimum</th>
                 <th>Harga per Satuan</th>
+                <th>Harga Diperbarui</th>
                 <th>Aksi</th>
             </tr>
         </thead>
@@ -30,6 +52,13 @@
                     <td>{{ $bahan->stok }}</td>
                     <td>{{ $bahan->batas_minimum }}</td>
                     <td>{{ $bahan->harga_per_satuan_dasar ?? '-' }}</td>
+
+                    <td>
+                        {{ $bahan->harga_diperbarui_pada
+                            ? \Illuminate\Support\Carbon::parse($bahan->harga_diperbarui_pada)->format('d-m-Y')
+                            : '-' }}
+                    </td>
+
                     <td>
                         <a href="{{ route('bahan.edit', $bahan->id) }}">
                             Edit
@@ -47,7 +76,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6">Belum ada data bahan.</td>
+                    <td colspan="7">Belum ada data bahan.</td>
                 </tr>
             @endforelse
         </tbody>
