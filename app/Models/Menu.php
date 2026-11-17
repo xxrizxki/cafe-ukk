@@ -4,13 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Menu extends Model
 {
     protected $table = 'menu';
 
     protected $fillable = [
+        'kode',
         'nama',
+        'kategori_menu_id',
         'harga_jual',
         'is_aktif',
     ];
@@ -21,6 +24,11 @@ class Menu extends Model
             'harga_jual' => 'decimal:2',
             'is_aktif' => 'boolean',
         ];
+    }
+
+    public function kategoriMenu(): BelongsTo
+    {
+        return $this->belongsTo(KategoriMenu::class, 'kategori_menu_id');
     }
 
     public function daftarResep(): HasMany

@@ -10,6 +10,7 @@ class Bahan extends Model
     protected $table = 'bahan';
 
     protected $fillable = [
+        'kode',
         'nama',
         'satuan_dasar',
         'stok',

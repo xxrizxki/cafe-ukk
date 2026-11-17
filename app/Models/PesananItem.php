@@ -15,6 +15,7 @@ class PesananItem extends Model
         'jumlah',
         'harga_satuan',
         'subtotal',
+        'rincian_bahan',
     ];
 
     protected function casts(): array
@@ -23,6 +24,7 @@ class PesananItem extends Model
             'jumlah' => 'integer',
             'harga_satuan' => 'decimal:2',
             'subtotal' => 'decimal:2',
+            'rincian_bahan' => 'array',
         ];
     }
 
