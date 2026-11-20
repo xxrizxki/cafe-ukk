@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\KategoriMenu;
 use App\Models\Menu;
 use Illuminate\Http\Request;
@@ -29,13 +28,13 @@ class MenuController extends Controller
     public function store(Request $request)
     {
         $request->merge([
-            'kode' => strtoupper(trim((string) $request->input('kode'))),
+            'kode' => strtoupper(trim((string) $request->input('kode'))) ?: null,
             'nama' => trim((string) $request->input('nama')),
         ]);
 
         $data = $request->validate([
             'kode' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
                 'unique:menu,kode',
@@ -77,13 +76,13 @@ class MenuController extends Controller
     public function update(Request $request, Menu $menu)
     {
         $request->merge([
-            'kode' => strtoupper(trim((string) $request->input('kode'))),
+            'kode' => strtoupper(trim((string) $request->input('kode'))) ?: null,
             'nama' => trim((string) $request->input('nama')),
         ]);
 
         $data = $request->validate([
             'kode' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
                 Rule::unique('menu', 'kode')->ignore($menu->id),

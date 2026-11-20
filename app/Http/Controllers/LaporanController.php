@@ -54,7 +54,13 @@ class LaporanController extends Controller
             }
         }
 
-        return view('laporan.margin-menu', compact('menus'));
+        // Mengambil tanggal pembaruan harga bahan terakhir
+        $tanggalHarga = Bahan::max('harga_diperbarui_pada');
+
+        return view('laporan.margin-menu', compact(
+            'menus',
+            'tanggalHarga'
+        ));
     }
 
     // Laporan penjualan per menu

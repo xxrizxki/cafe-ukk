@@ -7,6 +7,7 @@ use App\Models\KategoriMenu;
 use App\Models\Menu;
 use App\Models\Resep;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 class ImportKafeCsv extends Command
 {
@@ -51,6 +52,72 @@ class ImportKafeCsv extends Command
         fclose($file);
 
         return $rows;
+    }
+
+    private function normalizeName(string $nama): string
+    {
+        $nama = Str::ascii($nama);
+        $nama = strtolower(trim($nama));
+
+        return preg_replace('/[^a-z0-9]/', '', $nama) ?? '';
+    }
+
+    private function cariBahan(string $nama): ?Bahan
+    {
+        $namaCari = $this->normalizeName($nama);
+
+        if ($namaCari === '') {
+            return null;
+        }
+
+        $daftarBahan = Bahan::all();
+
+        // Prioritaskan nama yang cocok setelah dinormalisasi.
+        foreach ($daftarBahan as $bahan) {
+            if ($this->normalizeName($bahan->nama) === $namaCari) {
+                return $bahan;
+            }
+        }
+
+        // Jika tidak ada kecocokan persis, gunakan fuzzy matching.
+        $terbaik = null;
+        $skorTerbaik = 0;
+        $skorKedua = 0;
+
+        foreach ($daftarBahan as $bahan) {
+            $namaPembanding = $this->normalizeName($bahan->nama);
+
+            if ($namaPembanding === '') {
+                continue;
+            }
+
+            $panjang = max(
+                strlen($namaCari),
+                strlen($namaPembanding)
+            );
+
+            $jarak = levenshtein($namaCari, $namaPembanding);
+
+            $skor = (1 - ($jarak / $panjang)) * 100;
+
+            if ($skor > $skorTerbaik) {
+                $skorKedua = $skorTerbaik;
+                $skorTerbaik = $skor;
+                $terbaik = $bahan;
+            } elseif ($skor > $skorKedua) {
+                $skorKedua = $skor;
+            }
+        }
+
+        // Harus cukup mirip dan tidak boleh ambigu.
+        if (
+            $skorTerbaik >= 88 &&
+            ($skorTerbaik - $skorKedua) >= 5
+        ) {
+            return $terbaik;
+        }
+
+        return null;
     }
 
     private function importKategori(array $rows): int
@@ -105,7 +172,7 @@ class ImportKafeCsv extends Command
             $bahan = Bahan::where('kode', $kode)->first();
 
             if (! $bahan) {
-                $bahan = Bahan::where('nama', $nama)->first();
+                $bahan = $this->cariBahan($nama);
             }
 
             $isNew = ! $bahan;
@@ -197,10 +264,6 @@ class ImportKafeCsv extends Command
         $diperbarui = 0;
         $dilewati = 0;
 
-        $aliasBahan = [
-            'biji kopi arabica' => 'Biji kopi arabika',
-        ];
-
         foreach ($rows as $row) {
             $kodeMenu = trim($row['kode_menu']);
             $namaBahan = trim($row['nama_bahan']);
@@ -213,16 +276,12 @@ class ImportKafeCsv extends Command
                 continue;
             }
 
-            $namaPencarian = $aliasBahan[
-                strtolower($namaBahan)
-            ] ?? $namaBahan;
-
-            $bahan = Bahan::where('nama', $namaPencarian)->first();
+            $bahan = $this->cariBahan($namaBahan);
 
             if (! $bahan) {
                 $dilewati++;
                 $this->warn(
-                    "Bahan tidak ditemukan: {$namaBahan} ({$kodeMenu})"
+                    "Bahan tidak ditemukan atau pencocokan ambigu: {$namaBahan} ({$kodeMenu})"
                 );
                 continue;
             }
@@ -271,79 +330,6 @@ class ImportKafeCsv extends Command
         ];
     }
 
-    private function importStokDemo(
-        array $rows,
-        array $bahanRows
-    ): array {
-        $diperbarui = 0;
-        $dilewati = 0;
-
-        foreach ($rows as $row) {
-            $nama = trim($row['nama_bahan']);
-
-            $bahan = Bahan::where('nama', $nama)->first();
-
-            if (! $bahan) {
-                $dilewati++;
-                $this->warn("Bahan stok demo tidak ditemukan: {$nama}");
-                continue;
-            }
-
-            $dataAwal = null;
-
-            foreach ($bahanRows as $bahanRow) {
-                if (
-                    strtolower(trim($bahanRow['nama_bahan']))
-                    === strtolower($nama)
-                ) {
-                    $dataAwal = $bahanRow;
-                    break;
-                }
-            }
-
-            if (! $dataAwal) {
-                $dilewati++;
-                continue;
-            }
-
-            $unitDemo = $this->normalizeUnit($row['satuan']);
-            $unitAwal = $this->normalizeUnit($dataAwal['satuan']);
-
-            if (
-                $unitDemo['unit'] !== $bahan->satuan_dasar ||
-                $unitAwal['unit'] !== $bahan->satuan_dasar
-            ) {
-                $dilewati++;
-                $this->warn("Satuan stok demo tidak cocok: {$nama}");
-                continue;
-            }
-
-            $stokAwal = (float) $dataAwal['stok_awal']
-                * $unitAwal['factor'];
-
-            // Jangan timpa stok yang sudah berubah.
-            if (abs((float) $bahan->stok - $stokAwal) > 0.000001) {
-                $dilewati++;
-                $this->warn(
-                    "Stok {$nama} sudah berubah, demo dilewati."
-                );
-                continue;
-            }
-
-            $bahan->stok = (float) $row['jumlah']
-                * $unitDemo['factor'];
-
-            $bahan->save();
-
-            $diperbarui++;
-        }
-
-        return [
-            'diperbarui' => $diperbarui,
-            'dilewati' => $dilewati,
-        ];
-    }
-
     public function handle(): int
     {
         $folder = database_path('data/kafe');
@@ -364,10 +350,6 @@ class ImportKafeCsv extends Command
             $kategori = $this->readCsv(
                 $folder.'/Data_Seeder_CSV/master_kategori_menu.csv'
             );
-
-            $stok = $this->readCsv(
-                $folder.'/Data_Seeder_CSV/seed_stok_demo.csv'
-            );
         } catch (\RuntimeException $e) {
             $this->error($e->getMessage());
 
@@ -383,7 +365,6 @@ class ImportKafeCsv extends Command
                 ['menu.csv', count($menu)],
                 ['resep.csv', count($resep)],
                 ['master_kategori_menu.csv', count($kategori)],
-                ['seed_stok_demo.csv', count($stok)],
             ]
         );
 
@@ -391,7 +372,6 @@ class ImportKafeCsv extends Command
         $hasilBahan = $this->importBahan($bahan);
         $hasilMenu = $this->importMenu($menu);
         $hasilResep = $this->importResep($resep);
-        $hasilStok = $this->importStokDemo($stok, $bahan);
 
         $this->newLine();
 
@@ -407,9 +387,6 @@ class ImportKafeCsv extends Command
         $this->info("Resep baru: {$hasilResep['baru']}");
         $this->info("Resep diperbarui: {$hasilResep['diperbarui']}");
         $this->info("Resep dilewati: {$hasilResep['dilewati']}");
-
-        $this->info("Stok demo diperbarui: {$hasilStok['diperbarui']}");
-        $this->info("Stok demo dilewati: {$hasilStok['dilewati']}");
 
         return self::SUCCESS;
     }

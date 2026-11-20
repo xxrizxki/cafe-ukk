@@ -23,14 +23,14 @@ class BahanController extends Controller
     public function store(Request $request)
     {
         $request->merge([
-            'kode' => strtoupper(trim((string) $request->input('kode'))),
+            'kode' => strtoupper(trim((string) $request->input('kode'))) ?: null,
             'nama' => trim((string) $request->input('nama')),
             'satuan_dasar' => strtolower(trim((string) $request->input('satuan_dasar'))),
         ]);
 
         $data = $request->validate([
             'kode' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
                 'unique:bahan,kode',
@@ -65,14 +65,14 @@ class BahanController extends Controller
     public function update(Request $request, Bahan $bahan)
     {
         $request->merge([
-            'kode' => strtoupper(trim((string) $request->input('kode'))),
+            'kode' => strtoupper(trim((string) $request->input('kode'))) ?: null,
             'nama' => trim((string) $request->input('nama')),
             'satuan_dasar' => strtolower(trim((string) $request->input('satuan_dasar'))),
         ]);
 
         $data = $request->validate([
             'kode' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
                 Rule::unique('bahan', 'kode')->ignore($bahan->id),

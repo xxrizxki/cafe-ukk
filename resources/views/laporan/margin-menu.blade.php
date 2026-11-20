@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Laporan HPP dan Margin')
@@ -31,6 +30,43 @@
         margin: 5px 0 0;
         color: #737373;
         font-size: 13px;
+    }
+
+    .supplier-info {
+        padding: 16px 22px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .supplier-info p {
+        margin: 0 0 6px;
+        font-size: 13px;
+        color: #404040;
+    }
+
+    .supplier-info .supplier-description {
+        margin: 0;
+        color: #737373;
+        font-size: 12px;
+    }
+
+    .supplier-button {
+        padding: 10px 16px;
+        background: #292929;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .supplier-button:hover {
+        background: #404040;
     }
 
     .report-table {
@@ -110,12 +146,53 @@
 </style>
 
 <div class="report-card">
+
     <div class="report-header">
         <h3>Analisis HPP dan Keuntungan</h3>
         <p>{{ $menus->count() }} menu dianalisis</p>
     </div>
 
+    {{-- Informasi harga Supplier --}}
+    <div class="supplier-info">
+
+        <div>
+            @if ($tanggalHarga)
+                <p>
+                    Tanggal harga bahan terbaru:
+                    <strong>
+                        {{ \Illuminate\Support\Carbon::parse($tanggalHarga)->format('d-m-Y') }}
+                    </strong>
+                </p>
+            @else
+                <p>
+                    Harga bahan belum pernah diperbarui dari Supplier.
+                </p>
+            @endif
+
+            <p class="supplier-description">
+                HPP menggunakan harga bahan terakhir yang tersimpan di database.
+            </p>
+
+            @if (session('error'))
+                <p style="color: #a52d2d; margin-top: 8px;">
+                    Sinkronisasi gagal. HPP tetap menggunakan harga terakhir.
+                </p>
+            @endif
+        </div>
+
+        <form action="{{ route('supplier.sinkronkan-harga') }}" method="POST">
+            @csrf
+
+            <button type="submit" class="supplier-button">
+                Perbarui Harga
+            </button>
+        </form>
+
+    </div>
+
+    {{-- Tabel HPP dan Margin --}}
     <table class="report-table">
+
         <thead>
             <tr>
                 <th>Nama Menu</th>
@@ -129,6 +206,7 @@
 
         <tbody>
             @forelse ($menus as $menu)
+
                 @php
                     $marginPersen = (
                         $menu->margin !== null &&
@@ -140,7 +218,9 @@
 
                 <tr>
                     <td>
-                        <span class="menu-name">{{ $menu->nama }}</span>
+                        <span class="menu-name">
+                            {{ $menu->nama }}
+                        </span>
                     </td>
 
                     <td class="money">
@@ -181,6 +261,7 @@
                         </span>
                     </td>
                 </tr>
+
             @empty
                 <tr>
                     <td colspan="6" class="empty-state">
@@ -189,6 +270,8 @@
                 </tr>
             @endforelse
         </tbody>
+
     </table>
+
 </div>
 @endsection

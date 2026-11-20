@@ -130,7 +130,7 @@
 
         <div class="form-grid">
             <div class="form-group">
-                <label for="kode">Kode Menu</label>
+                <label for="kode">Kode Menu (Opsional)</label>
                 <input
                     type="text"
                     id="kode"
@@ -139,7 +139,6 @@
                     value="{{ old('kode') }}"
                     placeholder="Contoh: MNU-015"
                     maxlength="50"
-                    required
                 >
                 @error('kode')
                     <span class="form-error">{{ $message }}</span>

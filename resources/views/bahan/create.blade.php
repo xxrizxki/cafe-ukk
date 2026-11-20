@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Tambah Bahan')
@@ -114,7 +113,7 @@
 
         <div class="form-grid">
             <div class="form-group">
-                <label for="kode">Kode Bahan</label>
+                <label for="kode">Kode Bahan (Opsional)</label>
                 <input
                     type="text"
                     id="kode"
@@ -123,7 +122,6 @@
                     value="{{ old('kode') }}"
                     placeholder="Contoh: BHN-021"
                     maxlength="50"
-                    required
                 >
                 @error('kode')
                     <span class="form-error">{{ $message }}</span>
