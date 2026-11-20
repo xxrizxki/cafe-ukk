@@ -62,6 +62,25 @@ class ImportKafeCsv extends Command
         return preg_replace('/[^a-z0-9]/', '', $nama) ?? '';
     }
 
+    // Pencarian persis untuk master bahan dari CSV.
+    private function cariBahanPersis(string $nama): ?Bahan
+    {
+        $namaCari = $this->normalizeName($nama);
+
+        if ($namaCari === '') {
+            return null;
+        }
+
+        foreach (Bahan::all() as $bahan) {
+            if ($this->normalizeName($bahan->nama) === $namaCari) {
+                return $bahan;
+            }
+        }
+
+        return null;
+    }
+
+    // Fuzzy matching hanya untuk nama bahan dalam CSV resep.
     private function cariBahan(string $nama): ?Bahan
     {
         $namaCari = $this->normalizeName($nama);
@@ -72,14 +91,13 @@ class ImportKafeCsv extends Command
 
         $daftarBahan = Bahan::all();
 
-        // Prioritaskan nama yang cocok setelah dinormalisasi.
+        // Prioritaskan nama yang cocok setelah normalisasi.
         foreach ($daftarBahan as $bahan) {
             if ($this->normalizeName($bahan->nama) === $namaCari) {
                 return $bahan;
             }
         }
 
-        // Jika tidak ada kecocokan persis, gunakan fuzzy matching.
         $terbaik = null;
         $skorTerbaik = 0;
         $skorKedua = 0;
@@ -88,6 +106,14 @@ class ImportKafeCsv extends Command
             $namaPembanding = $this->normalizeName($bahan->nama);
 
             if ($namaPembanding === '') {
+                continue;
+            }
+
+            // Angka harus sama agar ukuran atau varian tidak tertukar.
+            $angkaCari = preg_replace('/\D/', '', $namaCari);
+            $angkaPembanding = preg_replace('/\D/', '', $namaPembanding);
+
+            if ($angkaCari !== $angkaPembanding) {
                 continue;
             }
 
@@ -169,10 +195,12 @@ class ImportKafeCsv extends Command
             $stokDasar = $stokAwal * $faktor;
             $hargaDasar = $hargaAwal / $faktor;
 
+            // Cari berdasarkan kode terlebih dahulu.
             $bahan = Bahan::where('kode', $kode)->first();
 
+            // Jika kode tidak ditemukan, cari nama secara persis.
             if (! $bahan) {
-                $bahan = $this->cariBahan($nama);
+                $bahan = $this->cariBahanPersis($nama);
             }
 
             $isNew = ! $bahan;
@@ -276,6 +304,7 @@ class ImportKafeCsv extends Command
                 continue;
             }
 
+            // Fuzzy matching hanya digunakan di bagian resep.
             $bahan = $this->cariBahan($namaBahan);
 
             if (! $bahan) {
