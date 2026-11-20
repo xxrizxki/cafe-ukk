@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AkunController;
 use App\Http\Controllers\BahanController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ResepController;
@@ -39,6 +40,13 @@ Route::middleware('auth')->group(function () {
     // Logout
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
+    // Ganti password akun staf (Kasir dan Manajer)
+    Route::get('/akun/password', [AkunController::class, 'formGantiPassword'])
+        ->name('akun.password');
+
+    Route::put('/akun/password', [AkunController::class, 'gantiPassword'])
+        ->name('akun.password.update');
 
     // Menu bisa dilihat manajer dan kasir
     Route::get('/menu', [MenuController::class, 'index'])

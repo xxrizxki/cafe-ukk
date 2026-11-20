@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -282,6 +281,15 @@
                 </a>
 
             @endif
+
+            {{-- Menu akun tersedia untuk semua role --}}
+            <div class="nav-label">Akun</div>
+
+            <a href="{{ route('akun.password') }}"
+               class="nav-link {{ request()->routeIs('akun.password*') ? 'active' : '' }}">
+                Ganti Password
+            </a>
+
         </aside>
 
         <main class="main">

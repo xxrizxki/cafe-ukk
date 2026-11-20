@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -71,6 +70,16 @@
             border-color: #555;
         }
 
+        .password-field {
+            display: flex;
+            gap: 8px;
+        }
+
+        .password-field input {
+            flex: 1;
+            min-width: 0;
+        }
+
         button {
             width: 100%;
             padding: 12px;
@@ -84,6 +93,19 @@
 
         button:hover {
             background: #484848;
+        }
+
+        .toggle-password {
+            width: auto;
+            flex-shrink: 0;
+            padding: 0 12px;
+            border: 1px solid #ddd;
+            background: #f5f5f5;
+            color: #292929;
+        }
+
+        .toggle-password:hover {
+            background: #e9e9e9;
         }
 
         .alert-error {
@@ -134,18 +156,44 @@
 
             <div class="form-group">
                 <label for="password">Password</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Masukkan password"
-                    autocomplete="current-password"
-                    required
-                >
+
+                <div class="password-field">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Masukkan password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        id="togglePassword"
+                    >
+                        Lihat
+                    </button>
+                </div>
             </div>
 
             <button type="submit">Login</button>
         </form>
     </div>
+
+    <script>
+        const passwordInput = document.getElementById('password');
+        const toggleButton = document.getElementById('togglePassword');
+
+        toggleButton.addEventListener('click', function () {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.textContent = 'Sembunyikan';
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.textContent = 'Lihat';
+            }
+        });
+    </script>
 </body>
 </html>
